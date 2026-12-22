@@ -1,0 +1,11 @@
+// Create each expression as a separate measure in FactHourly.
+Hourly Slots = COUNTROWS(FactHourly)
+Observed Hours = SUM(FactHourly[HasReading])
+Missing Hours = [Hourly Slots] - [Observed Hours]
+Coverage % = DIVIDE([Observed Hours], [Hourly Slots])
+Mean PM2.5 = AVERAGE(FactHourly[PM25])
+Median PM2.5 = MEDIAN(FactHourly[PM25])
+High Reading Hours = SUM(FactHourly[HighObserved])
+High Reading Share % = DIVIDE([High Reading Hours], [Observed Hours])
+P90 PM2.5 = PERCENTILEX.INC(FILTER(FactHourly, NOT ISBLANK(FactHourly[PM25])), FactHourly[PM25], 0.9)
+Max PM2.5 = MAX(FactHourly[PM25])

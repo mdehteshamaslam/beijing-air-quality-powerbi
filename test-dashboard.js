@@ -1,0 +1,20 @@
+// Node's built-in assert and VM: run the actual embedded script against a mock DOM/canvas.
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const elements=new Map();const ctx=new Proxy({}, {get:()=>()=>{},set:()=>true});
+const get=id=>{if(!elements.has(id))elements.set(id,{value:'all',innerHTML:'',textContent:'',clientWidth:560,events:{},getContext:()=>ctx,addEventListener(k,v){this.events[k]=v},setAttribute(){}});return elements.get(id)};
+const sandbox={document:{getElementById:get},window:{devicePixelRatio:1,addEventListener(){}},Intl,console};
+vm.createContext(sandbox); vm.runInContext(js,sandbox);
+assert.match(get('mean').innerHTML,/98\.6/);assert.match(get('median').innerHTML,/72\.0/);
+assert.equal(get('coverage').textContent,'95.3%');assert.equal(get('high').textContent,'10.1%');
+assert.equal(get('filtered').textContent,'43,824 recorded hourly slots');
+assert.match(get('observed').textContent,/41,757 observed · 2,067 missing/);
+get('year').value='2014';get('season').value='Winter';get('wind').value='NW';get('wind').events.change();
+assert.match(get('mean').innerHTML,/89\.8/);assert.match(get('median').innerHTML,/22\.0/);
+assert.equal(get('filtered').textContent,'958 recorded hourly slots');assert.match(get('observed').textContent,/943 observed · 15 missing/);
+assert.equal(get('coverage').textContent,'98.4%');
+get('reset').events.click();assert.equal(get('year').value,'all');assert.equal(get('season').value,'all');assert.equal(get('wind').value,'all');assert.match(get('mean').innerHTML,/98\.6/);
+assert.match(get('windBars').innerHTML,/126\.2/);
+get('year').value='1999';get('year').events.change();assert.equal(get('mean').innerHTML,'—');assert.equal(get('coverage').textContent,'—');assert.match(get('finding').textContent,/No observed/);
+console.log('PASS: default totals, combined year/season/wind selection, reset, empty selection, chart groups and dynamic narrative.');
